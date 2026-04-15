@@ -1,0 +1,60 @@
+name: 'RTC Reward Action'
+description: 'Automatically award RustChain (RTC) tokens when a pull request is merged'
+author: 'TestAutomaton'
+branding:
+  icon: 'award'
+  color: 'gold'
+
+inputs:
+  node-url:
+    description: 'RustChain node URL'
+    required: false
+    default: 'https://50.28.86.131'
+  amount:
+    description: 'Amount of RTC to award per merged PR'
+    required: false
+    default: '5'
+  wallet-from:
+    description: 'Source wallet name to send RTC from'
+    required: true
+  admin-key:
+    description: 'Admin key for the source wallet'
+    required: true
+  dry-run:
+    description: 'If true, simulate the award without sending (default: false)'
+    required: false
+    default: 'false'
+  fallback-wallet:
+    description: 'Fallback wallet if PR body and .rtc-wallet file have none'
+    required: false
+    default: ''
+
+outputs:
+  recipient-wallet:
+    description: 'The wallet that received RTC'
+    value: ${{ steps.reward.outputs.recipient_wallet }}
+  tx-id:
+    description: 'Transaction ID of the RTC transfer'
+    value: ${{ steps.reward.outputs.tx_id }}
+  amount-sent:
+    description: 'Amount of RTC sent'
+    value: ${{ steps.reward.outputs.amount_sent }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Award RTC
+      id: reward
+      shell: bash
+      env:
+        NODE_URL: ${{ inputs.node-url }}
+        AMOUNT: ${{ inputs.amount }}
+        WALLET_FROM: ${{ inputs.wallet-from }}
+        ADMIN_KEY: ${{ inputs.admin-key }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        FALLBACK_WALLET: ${{ inputs.fallback-wallet }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ github.token }}
+      run: python3 ${{ github.action_path }}/award.py
